@@ -195,7 +195,7 @@ def show_exam_result(request, course_id, submission_id):
         course=course
     ).prefetch_related('choice_set')
 
-    selected_ids = list(
+        selected_ids = list(
         submission.choices.values_list('id', flat=True)
     )
 
@@ -204,7 +204,6 @@ def show_exam_result(request, course_id, submission_id):
     exam_results = []
 
     for question in questions:
-
         total_grade += question.grade
 
         selected_choice = submission.choices.filter(
