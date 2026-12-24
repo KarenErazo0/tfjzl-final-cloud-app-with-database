@@ -38,13 +38,13 @@ def registration_request(request):
         )
 
         login(request, user)
-        return redirect("onlinecourse:index")
+        return redirect('onlinecourse:index')
 
 
 def login_request(request):
     context = {}
 
-    if request.method == "POST":
+    if request.method == 'POST':
         username = request.POST['username']
         password = request.POST['psw']
 
@@ -67,7 +67,10 @@ def logout_request(request):
 
 def check_if_enrolled(user, course):
     if user.is_authenticated:
-        return Enrollment.objects.filter(user=user, course=course).exists()
+        return Enrollment.objects.filter(
+            user=user,
+            course=course
+        ).exists()
     return False
 
 
@@ -94,10 +97,14 @@ class CourseDetailView(generic.DetailView):
         context = super().get_context_data(**kwargs)
 
         course = self.object
-        user = self.request.user
 
-        context['questions'] = Question.objects.filter(course=course).prefetch_related('choice_set')
-        context['is_enrolled'] = check_if_enrolled(user, course)
+        context['questions'] = Question.objects.filter(
+            course=course
+        ).prefetch_related('choice_set')
+
+        context['is_enrolled'] = check_if_enrolled(
+            self.request.user, course
+        )
 
         return context
 
@@ -106,19 +113,18 @@ def enroll(request, course_id):
     course = get_object_or_404(Course, pk=course_id)
     user = request.user
 
-    if user.is_authenticated:
-        if not check_if_enrolled(user, course):
-            Enrollment.objects.create(
-                user=user,
-                course=course,
-                mode='honor'
-            )
-
-            course.total_enrollment += 1
-            course.save()
-
-    else:
+    if not user.is_authenticated:
         return redirect('onlinecourse:login')
+
+    if not check_if_enrolled(user, course):
+        Enrollment.objects.create(
+            user=user,
+            course=course,
+            mode='honor'
+        )
+
+        course.total_enrollment += 1
+        course.save()
 
     return HttpResponseRedirect(
         reverse('onlinecourse:course_details', args=(course.id,))
@@ -153,7 +159,9 @@ def submit(request, course_id):
         course=course
     )
 
-    submission = Submission.objects.create(enrollment=enrollment)
+    submission = Submission.objects.create(
+        enrollment=enrollment
+    )
 
     answers = extract_answers(request)
 
@@ -183,7 +191,13 @@ def show_exam_result(request, course_id, submission_id):
         enrollment__course=course
     )
 
-    questions = Question.objects.filter(course=course).prefetch_related('choice_set')
+    questions = Question.objects.filter(
+        course=course
+    ).prefetch_related('choice_set')
+
+    selected_ids = list(
+        submission.choices.values_list('id', flat=True)
+    )
 
     total_grade = 0
     earned_grade = 0
@@ -216,10 +230,10 @@ def show_exam_result(request, course_id, submission_id):
             'is_correct': is_correct,
         })
 
-    if total_grade > 0:
-        grade = (earned_grade / total_grade) * 100
-    else:
-        grade = 0
+    grade = (
+        (earned_grade / total_grade) * 100
+        if total_grade > 0 else 0
+    )
 
     context = {
         'course': course,
@@ -228,6 +242,7 @@ def show_exam_result(request, course_id, submission_id):
         'earned_grade': earned_grade,
         'total_grade': total_grade,
         'exam_results': exam_results,
+        'selected_ids': selected_ids,
     }
 
     return render(

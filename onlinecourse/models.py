@@ -103,23 +103,28 @@ class Enrollment(models.Model):
 #    choices = models.ManyToManyField(Choice)
 
 # Question model
+# Question model
 class Question(models.Model):
     course = models.ForeignKey(Course, on_delete=models.CASCADE)
-    content = models.TextField()
+    question_text = models.TextField()
     grade = models.IntegerField(default=1)
 
     def __str__(self):
-        return self.content
+        return self.question_text
+
+    def is_get_score(self):
+        return self.choice_set.filter(is_correct=True).exists()
 
 
 # Choice model
 class Choice(models.Model):
     question = models.ForeignKey(Question, on_delete=models.CASCADE)
-    content = models.CharField(max_length=1000)
+    choice_text = models.CharField(max_length=1000)
     is_correct = models.BooleanField(default=False)
 
     def __str__(self):
-        return self.content
+        return self.choice_text
+
 
 # Submission model
 class Submission(models.Model):
